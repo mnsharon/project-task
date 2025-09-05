@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum QuestionType {
+  TEXT
+  NUMBER
+  DATE
+  SELECT
+  MULTISELECT
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  responses    Response[]
+}
+
+model Survey {
+  id          String      @id @default(cuid())
+  title       String
+  description String?
+  createdAt   DateTime    @default(now())
+  questions   Question[]
+  responses   Response[]
+}
+
+model Question {
+  id          String       @id @default(cuid())
+  surveyId    String
+  survey      Survey       @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  type        QuestionType
+  required    Boolean      @default(false)
+  options     String?
+  order       Int
+  answers     Answer[]
+
+  @@index([surveyId])
+  @@index([order])
+}
+
+model Response {
+  id        String    @id @default(cuid())
+  userId    String
+  surveyId  String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  survey    Survey    @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  answers   Answer[]
+
+  @@index([userId])
+  @@index([surveyId])
+  @@index([createdAt])
+}
+
+model Answer {
+  id          String   @id @default(cuid())
+  responseId  String
+  questionId  String
+  response    Response @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  question    Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  value       String
+
+  @@index([responseId])
+  @@index([questionId])
+}
